@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
+  <title>TimeSpot - Relógio Mundial</title>
+  <style>
+    :root {
+      --bg: #ef4b00;
+      --panel: #ececec;
+      --card: #f3f3f3;
+      --text: #0b0b0b;
+      --muted: #7a7a7a;
+      --line: #d7d7d7;
+      --black: #0a0a0a;
+      --white: #ffffff;
+      --shadow: 0 30px 50px rgba(0, 0, 0, 0.18);
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 16px;
+      --radius-sm: 999px;
+      --transition: 180ms ease;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    body {
+      padding: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .app {
+      width: min(1200px, 100%);
+      background: var(--panel);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+      padding: 24px 28px 26px;
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 180px;
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #000;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .search-wrap {
+      flex: 1;
+      max-width: 420px;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 46px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.5);
+      outline: none;
+      border-radius: 999px;
+      padding: 0 18px 0 46px;
+      font-size: 14px;
+      color: #111;
+      transition: var(--transition);
+    }
+
+    .search-input:focus {
+      border-color: #bdbdbd;
+      background: #fff;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #7c7c7c;
+      pointer-events: none;
+      font-size: 14px;
+    }
+
+    .search-results {
+      position: absolute;
+      inset: calc(100% + 10px) 0 auto 0;
+      background: #ffffff;
+      border: 1px solid #e1e1e1;
+      border-radius: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.12);
+      max-height: 320px;
+      overflow: auto;
+      z-index: 20;
+      display: none;
+    }
+
+    .search-results.active {
+      display: block;
+    }
+
+    .result-item {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      padding: 14px 16px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: var(--transition);
+    }
+
+    .result-item:hover {
+      background: #f4f4f4;
+    }
+
+    .result-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #111;
+    }
+
+    .result-meta {
+      font-size: 12px;
+      color: #727272;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: max-content;
+    }
+
+    .link-btn {
+      background: transparent;
+      border: 0;
+      font-size: 14px;
+      cursor: pointer;
+      color: #111;
+      padding: 8px 0;
+    }
+
+    .pill-btn {
+      border: 0;
+      background: #000;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .hero {
+      padding: 8px 0 18px;
+    }
+
+    .hero-time {
+      font-size: clamp(88px, 16vw, 220px);
+      line-height: 0.88;
+      font-weight: 800;
+      letter-spacing: -0.08em;
+      margin: 0;
+      user-select: none;
+    }
+
+    .hero-meta {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .left-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .caption {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .date-line {
+      font-size: 15px;
+      color: #191919;
+      font-weight: 500;
+    }
+
+    .mode-toggle {
+      display: flex;
+      align-items: center;
+      background: #fff;
+      padding: 4px;
+      border-radius: 999px;
+      gap: 4px;
+      border: 1px solid #e3e3e3;
+    }
+
+    .toggle-btn {
+      border: 0;
+      background: transparent;
+      padding: 10px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 13px;
+      min-width: 52px;
+      transition: var(--transition);
+    }
+
+    .toggle-btn.active {
+      background: #000;
+      color: #fff;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--line);
+      margin: 14px -28px 0;
+    }
+
+    .content {
+      padding-top: 30px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .location-title {
+      margin: 0;
+      font-size: clamp(38px, 5vw, 72px);
+      line-height: 1.03;
+      font-weight: 700;
+      letter-spacing: -0.06em;
+    }
+
+    .side-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      justify-content: space-between;
+      min-height: 100%;
+    }
+
+    .copy-text {
+      max-width: 320px;
+      color: #8d8d8d;
+      font-size: 18px;
+      line-height: 1.4;
+      letter-spacing: -0.02em;
+      margin-top: 10px;
+    }
+
+    .add-btn {
+      align-self: flex-end;
+      border: 0;
+      background: transparent;
+      font-size: 15px;
+      color: #111;
+      cursor: pointer;
+      padding: 6px 0;
+    }
+
+    .cards {
+      margin-top: 26px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .city-card {
+      border-radius: var(--radius-lg);
+      border: 1px solid #dddddd;
+      background: rgba(255, 255, 255, 0.35);
+      padding: 16px;
+      min-height: 132px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: var(--transition);
+    }
+
+    .city-card.active {
+      background: #000;
+      color: #fff;
+      border-color: #000;
+    }
+
+    .city-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .city-name {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .city-offset {
+      font-size: 12px;
+      color: #8a8a8a;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .city-card.active .city-offset,
+    .city-card.active .city-phase,
+    .city-card.active .city-country {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .city-country {
+      font-size: 12px;
+      color: #7a7a7a;
+      margin-top: 6px;
+    }
+
+    .city-bottom {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .city-time {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.05em;
+    }
+
+    .city-phase {
+      font-size: 13px;
+      color: #7a7a7a;
+      white-space: nowrap;
+    }
+
+    .footer-note {
+      margin-top: 16px;
+      font-size: 12px;
+      color: #8d8d8d;
+    }
+
+    @media (max-width: 980px) {
+      .content {
+        grid-template-columns: 1fr;
+      }
+
+      .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .side-copy {
+        min-height: auto;
+      }
+
+      .add-btn {
+        align-self: flex-start;
+      }
+    }
+
+    @media (max-width: 720px) {
+      body {
+        padding: 14px;
+      }
+
+      .app {
+        padding: 16px;
+      }
+
+      .topbar {
+        flex-wrap: wrap;
+      }
+
+      .search-wrap {
+        order: 3;
+        max-width: none;
+        width: 100%;
+      }
+
+      .hero-meta {
+        align-items: flex-start;
+      }
+
+      .divider {
+        margin-left: -16px;
+        margin-right: -16px;
+      }
+
+      .cards {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">◔</div>
+        <div class="brand-name">TimeSpot</div>
+      </div>
+
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input
+          id="searchInput"
+          class="search-input"
+          type="text"
+          placeholder="Buscar país, cidade ou fuso horário"
+          autocomplete="off"
+        />
+        <div id="searchResults" class="search-results"></div>
+      </div>
+
+      <div class="actions">
+        <button class="link-btn" type="button">Log In</button>
+        <button class="pill-btn" type="button">Get the App</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1 id="heroTime" class="hero-time">00:00:00</h1>
+
+      <div class="hero-meta">
+        <div class="left-meta">
+          <div class="caption">Atual</div>
+          <div id="heroSunInfo" class="date-line">—</div>
+          <div id="heroDate" class="date-line">—</div>
+        </div>
+
+        <div class="mode-toggle">
+          <button class="toggle-btn" data-format="12" type="button">12h</button>
+          <button class="toggle-btn active" data-format="24" type="button">24h</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <section class="content">
+      <div>
+        <h2 id="locationTitle" class="location-title">London,<br />United Kingdom</h2>
+      </div>
+
+      <div class="side-copy">
+        <div class="copy-text">
+          Acompanhe horários do mundo todo, compare fusos e encontre rapidamente qualquer cidade ou país.
+        </div>
+        <button id="addDefaultBtn" class="add-btn" type="button">Adicionar cidade +</button>
+      </div>
+    </section>
+
+    <section id="cards" class="cards"></section>
+
+    <div class="footer-note">
+      Busca por nome do país, cidade ou identificador IANA. Ex.: Brasil, Japão, Paris, America/Sao_Paulo.
+    </div>
+  </main>
+
+  <script>
+    const countryTimezones = {
+      "Afeganistão": ["Asia/Kabul"],
+      "África do Sul": ["Africa/Johannesburg"],
+      "Albânia": ["Europe/Tirane"],
+      "Alemanha": ["Europe/Berlin"],
+      "Andorra": ["Europe/Andorra"],
+      "Angola": ["Africa/Luanda"],
+      "Arábia Saudita": ["Asia/Riyadh"],
+      "Argélia": ["Africa/Algiers"],
+      "Argentina": ["America/Argentina/Buenos_Aires", "America/Argentina/Cordoba", "America/Argentina/Salta", "America/Argentina/Ushuaia"],
+      "Armênia": ["Asia/Yerevan"],
+      "Austrália": ["Australia/Sydney", "Australia/Melbourne", "Australia/Brisbane", "Australia/Perth", "Australia/Adelaide", "Australia/Darwin", "Australia/Hobart"],
+      "Áustria": ["Europe/Vienna"],
+      "Azerbaijão": ["Asia/Baku"],
+      "Bahamas": ["America/Nassau"],
+      "Bahrein": ["Asia/Bahrain"],
+      "Bangladesh": ["Asia/Dhaka"],
+      "Barbados": ["America/Barbados"],
+      "Bélgica": ["Europe/Brussels"],
+      "Belize": ["America/Belize"],
+      "Benin": ["Africa/Porto-Novo"],
+      "Bielorrússia": ["Europe/Minsk"],
+      "Bolívia": ["America/La_Paz"],
+      "Bósnia e Herzegovina": ["Europe/Sarajevo"],
+      "Botsuana": ["Africa/Gaborone"],
+      "Brasil": ["America/Sao_Paulo", "America/Manaus", "America/Cuiaba", "America/Belem", "America/Fortaleza", "America/Recife", "America/Araguaina", "America/Bahia", "America/Maceio", "America/Noronha", "America/Porto_Velho", "America/Rio_Branco"],
+      "Brunei": ["Asia/Brunei"],
+      "Bulgária": ["Europe/Sofia"],
+      "Cabo Verde": ["Atlantic/Cape_Verde"],
+      "Camarões": ["Africa/Douala"],
+      "Camboja": ["Asia/Phnom_Penh"],
+      "Canadá": ["America/Toronto", "America/Vancouver", "America/Edmonton", "America/Winnipeg", "America/Halifax", "America/St_Johns", "America/Regina", "America/Whitehorse"],
+      "Catar": ["Asia/Qatar"],
+      "Cazaquistão": ["Asia/Almaty", "Asia/Aqtobe", "Asia/Aqtau", "Asia/Oral", "Asia/Qostanay"],
+      "Chile": ["America/Santiago", "Pacific/Easter"],
+      "China": ["Asia/Shanghai", "Asia/Urumqi", "Asia/Hong_Kong", "Asia/Macau"],
+      "Chipre": ["Asia/Nicosia", "Asia/Famagusta"],
+      "Cingapura": ["Asia/Singapore"],
+      "Colômbia": ["America/Bogota"],
+      "Coreia do Norte": ["Asia/Pyongyang"],
+      "Coreia do Sul": ["Asia/Seoul"],
+      "Costa Rica": ["America/Costa_Rica"],
+      "Croácia": ["Europe/Zagreb"],
+      "Cuba": ["America/Havana"],
+      "Dinamarca": ["Europe/Copenhagen"],
+      "Djibuti": ["Africa/Djibouti"],
+      "Egito": ["Africa/Cairo"],
+      "El Salvador": ["America/El_Salvador"],
+      "Emirados Árabes Unidos": ["Asia/Dubai"],
+      "Equador": ["America/Guayaquil", "Pacific/Galapagos"],
+      "Escócia": ["Europe/London"],
+      "Eslováquia": ["Europe/Bratislava"],
+      "Eslovênia": ["Europe/Ljubljana"],
+      "Espanha": ["Europe/Madrid", "Atlantic/Canary"],
+      "Estados Unidos": ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Phoenix", "America/Anchorage", "Pacific/Honolulu", "America/Detroit", "America/Indiana/Indianapolis"],
+      "Estônia": ["Europe/Tallinn"],
+      "Etiópia": ["Africa/Addis_Ababa"],
+      "Filipinas": ["Asia/Manila"],
+      "Finlândia": ["Europe/Helsinki"],
+      "França": ["Europe/Paris"],
+      "Gana": ["Africa/Accra"],
+      "Geórgia": ["Asia/Tbilisi"],
+      "Grécia": ["Europe/Athens"],
+      "Groenlândia": ["America/Nuuk"],
+      "Guatemala": ["America/Guatemala"],
+      "Guiana": ["America/Guyana"],
+      "Haiti": ["America/Port-au-Prince"],
+      "Holanda": ["Europe/Amsterdam"],
+      "Honduras": ["America/Tegucigalpa"],
+      "Hungria": ["Europe/Budapest"],
+      "Índia": ["Asia/Kolkata"],
+      "Indonésia": ["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"],
+      "Inglaterra": ["Europe/London"],
+      "Irã": ["Asia/Tehran"],
+      "Iraque": ["Asia/Baghdad"],
+      "Irlanda": ["Europe/Dublin"],
+      "Islândia": ["Atlantic/Reykjavik"],
+      "Israel": ["Asia/Jerusalem"],
+      "Itália": ["Europe/Rome"],
+      "Jamaica": ["America/Jamaica"],
+      "Japão": ["Asia/Tokyo"],
+      "Jordânia": ["Asia/Amman"],
+      "Kuwait": ["Asia/Kuwait"],
+      "Laos": ["Asia/Vientiane"],
+      "Letônia": ["Europe/Riga"],
+      "Líbano": ["Asia/Beirut"],
+      "Líbia": ["Africa/Tripoli"],
+      "Liechtenstein": ["Europe/Vaduz"],
+      "Lituânia": ["Europe/Vilnius"],
+      "Luxemburgo": ["Europe/Luxembourg"],
+      "Madagascar": ["Indian/Antananarivo"],
+      "Malásia": ["Asia/Kuala_Lumpur", "Asia/Kuching"],
+      "Maldivas": ["Indian/Maldives"],
+      "Mali": ["Africa/Bamako"],
+      "Malta": ["Europe/Malta"],
+      "Marrocos": ["Africa/Casablanca"],
+      "Maurício": ["Indian/Mauritius"],
+      "México": ["America/Mexico_City", "America/Cancun", "America/Monterrey", "America/Chihuahua", "America/Tijuana", "America/Merida", "America/Hermosillo", "America/Ojinaga"],
+      "Moçambique": ["Africa/Maputo"],
+      "Moldávia": ["Europe/Chisinau"],
+      "Mônaco": ["Europe/Monaco"],
+      "Mongólia": ["Asia/Ulaanbaatar", "Asia/Hovd"],
+      "Myanmar": ["Asia/Yangon"],
+      "Namíbia": ["Africa/Windhoek"],
+      "Nepal": ["Asia/Kathmandu"],
+      "Nicarágua": ["America/Managua"],
+      "Nigéria": ["Africa/Lagos"],
+      "Noruega": ["Europe/Oslo"],
+      "Nova Zelândia": ["Pacific/Auckland", "Pacific/Chatham"],
+      "Omã": ["Asia/Muscat"],
+      "País de Gales": ["Europe/London"],
+      "Paquistão": ["Asia/Karachi"],
+      "Panamá": ["America/Panama"],
+      "Paraguai": ["America/Asuncion"],
+      "Peru": ["America/Lima"],
+      "Polônia": ["Europe/Warsaw"],
+      "Portugal": ["Europe/Lisbon", "Atlantic/Madeira", "Atlantic/Azores"],
+      "Quênia": ["Africa/Nairobi"],
+      "Reino Unido": ["Europe/London"],
+      "República Dominicana": ["America/Santo_Domingo"],
+      "República Tcheca": ["Europe/Prague"],
+      "Romênia": ["Europe/Bucharest"],
+      "Rússia": ["Europe/Moscow", "Europe/Kaliningrad", "Asia/Yekaterinburg", "Asia/Omsk", "Asia/Novosibirsk", "Asia/Irkutsk", "Asia/Yakutsk", "Asia/Vladivostok", "Asia/Kamchatka"],
+      "Senegal": ["Africa/Dakar"],
+      "Sérvia": ["Europe/Belgrade"],
+      "Síria": ["Asia/Damascus"],
+      "Sri Lanka": ["Asia/Colombo"],
+      "Suécia": ["Europe/Stockholm"],
+      "Suíça": ["Europe/Zurich"],
+      "Suriname": ["America/Paramaribo"],
+      "Tailândia": ["Asia/Bangkok"],
+      "Taiwan": ["Asia/Taipei"],
+      "Tanzânia": ["Africa/Dar_es_Salaam"],
+      "Tunísia": ["Africa/Tunis"],
+      "Turquia": ["Europe/Istanbul"],
+      "Ucrânia": ["Europe/Kyiv"],
+      "Uganda": ["Africa/Kampala"],
+      "Uruguai": ["America/Montevideo"],
+      "Uzbequistão": ["Asia/Tashkent", "Asia/Samarkand"],
+      "Venezuela": ["America/Caracas"],
+      "Vietnã": ["Asia/Ho_Chi_Minh"],
+      "Zâmbia": ["Africa/Lusaka"],
+      "Zimbábue": ["Africa/Harare"]
+    };
+
+    const timezoneCountryMap = {};
+    for (const [country, zones] of Object.entries(countryTimezones)) {
+      zones.forEach((tz) => {
+        timezoneCountryMap[tz] = country;
+      });
+    }
+
+    const supportedTimezones = typeof Intl.supportedValuesOf === "function"
+      ? Intl.supportedValuesOf("timeZone")
+      : [
+          "UTC",
+          "Europe/London",
+          "Europe/Paris",
+          "America/New_York",
+          "America/Los_Angeles",
+          "America/Sao_Paulo",
+          "Asia/Tokyo"
+        ];
+
+    const defaultZones = [
+      "America/Los_Angeles",
+      "America/New_York",
+      "Europe/London",
+      "Europe/Paris"
+    ];
+
+    let activeTimezone = "Europe/London";
+    let hourFormat = "24";
+    let visibleCards = [...defaultZones];
+
+    const heroTime = document.getElementById("heroTime");
+    const heroDate = document.getElementById("heroDate");
+    const heroSunInfo = document.getElementById("heroSunInfo");
+    const locationTitle = document.getElementById("locationTitle");
+    const cards = document.getElementById("cards");
+    const searchInput = document.getElementById("searchInput");
+    const searchResults = document.getElementById("searchResults");
+    const addDefaultBtn = document.getElementById("addDefaultBtn");
+    const toggleButtons = Array.from(document.querySelectorAll(".toggle-btn"));
+
+    function normalize(text) {
+      return text
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function prettifyCity(timezone) {
+      const lastPart = timezone.split("/").pop() || timezone;
+      return lastPart.replace(/_/g, " ");
+    }
+
+    function getCountryByTimezone(timezone) {
+      if (timezoneCountryMap[timezone]) return timezoneCountryMap[timezone];
+
+      const region = timezone.split("/")[0];
+      const guess = {
+        Europe: "Europa",
+        America: "Américas",
+        Asia: "Ásia",
+        Africa: "África",
+        Australia: "Austrália",
+        Pacific: "Pacífico",
+        Atlantic: "Atlântico",
+        Indian: "Índico"
+      };
+
+      return guess[region] || "Mundo";
+    }
+
+    function formatTimeParts(timezone) {
+      const now = new Date();
+      const formatter = new Intl.DateTimeFormat("pt-BR", {
+        timeZone: timezone,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: hourFormat === "12"
+      });
+
+      return formatter.format(now);
+    }
+
+    function formatDate(timezone) {
+      return new Intl.DateTimeFormat("en-US", {
+        timeZone: timezone,
+        weekday: "long",
+        month: "short",
+        day: "2-digit",
+        year: "numeric"
+      }).format(new Date());
+    }
+
+    function getHour(timezone) {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: timezone,
+        hour: "2-digit",
+        hour12: false
+      }).formatToParts(new Date());
+
+      return Number(parts.find((p) => p.type === "hour")?.value || 0);
+    }
+
+    function getDayPhase(timezone) {
+      const hour = getHour(timezone);
+      if (hour >= 6 && hour < 18) return "☀ Day";
+      return "☾ Night";
+    }
+
+    function getOffsetLabel(timezone) {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: timezone,
+        timeZoneName: "shortOffset",
+        hour: "2-digit"
+      }).formatToParts(now);
+
+      const raw = parts.find((p) => p.type === "timeZoneName")?.value || "GMT";
+      return raw.replace("GMT", "UTC");
+    }
+
+    function formatSunInfo(timezone) {
+      const hour = getHour(timezone);
+      const phase = hour >= 6 && hour < 18 ? "☀ Dia" : "☾ Noite";
+      return `${phase} · ${getOffsetLabel(timezone)} · ${prettifyCity(timezone)}`;
+    }
+
+    function setActiveTimezone(timezone) {
+      activeTimezone = timezone;
+      if (!visibleCards.includes(timezone)) {
+        visibleCards = [timezone, ...visibleCards].slice(0, 4);
+      }
+      render();
+    }
+
+    function renderHero() {
+      heroTime.textContent = formatTimeParts(activeTimezone);
+      heroDate.textContent = formatDate(activeTimezone);
+      heroSunInfo.textContent = formatSunInfo(activeTimezone);
+
+      const city = prettifyCity(activeTimezone);
+      const country = getCountryByTimezone(activeTimezone);
+      locationTitle.innerHTML = `${city},<br>${country}`;
+    }
+
+    function renderCards() {
+      cards.innerHTML = "";
+
+      visibleCards.forEach((timezone) => {
+        const card = document.createElement("article");
+        card.className = `city-card ${timezone === activeTimezone ? "active" : ""}`;
+        card.tabIndex = 0;
+
+        const city = prettifyCity(timezone);
+        const country = getCountryByTimezone(timezone);
+        const time = formatTimeParts(timezone);
+        const phase = getDayPhase(timezone);
+        const offset = getOffsetLabel(timezone);
+
+        card.innerHTML = `
+          <div class="city-top">
+            <div>
+              <div class="city-name">${city}</div>
+              <div class="city-country">${country}</div>
+            </div>
+            <div class="city-offset">${offset}</div>
+          </div>
+          <div class="city-bottom">
+            <div class="city-time">${time.slice(0, 5)}</div>
+            <div class="city-phase">${phase}</div>
+          </div>
+        `;
+
+        card.addEventListener("click", () => setActiveTimezone(timezone));
+        card.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            setActiveTimezone(timezone);
+          }
+        });
+
+        cards.appendChild(card);
+      });
+    }
+
+    function render() {
+      renderHero();
+      renderCards();
+
+      toggleButtons.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.format === hourFormat);
+      });
+    }
+
+    function buildSearchIndex() {
+      const items = [];
+
+      supportedTimezones.forEach((timezone) => {
+        const city = prettifyCity(timezone);
+        const country = getCountryByTimezone(timezone);
+        items.push({
+          timezone,
+          city,
+          country,
+          search: normalize(`${timezone} ${city} ${country}`)
+        });
+      });
+
+      Object.entries(countryTimezones).forEach(([country, zones]) => {
+        zones.forEach((timezone) => {
+          if (!items.some((item) => item.timezone === timezone)) {
+            const city = prettifyCity(timezone);
+            items.push({
+              timezone,
+              city,
+              country,
+              search: normalize(`${timezone} ${city} ${country}`)
+            });
+          }
+        });
+      });
+
+      return items;
+    }
+
+    const searchIndex = buildSearchIndex();
+
+    function renderSearchResults(query) {
+      const q = normalize(query.trim());
+
+      if (!q) {
+        searchResults.classList.remove("active");
+        searchResults.innerHTML = "";
+        return;
+      }
+
+      const matches = searchIndex
+        .filter((item) => item.search.includes(q))
+        .sort((a, b) => {
+          const aStarts =
+            normalize(a.country).startsWith(q) ||
+            normalize(a.city).startsWith(q) ||
+            normalize(a.timezone).startsWith(q);
+          const bStarts =
+            normalize(b.country).startsWith(q) ||
+            normalize(b.city).startsWith(q) ||
+            normalize(b.timezone).startsWith(q);
+
+          if (aStarts && !bStarts) return -1;
+          if (!aStarts && bStarts) return 1;
+          return a.timezone.localeCompare(b.timezone);
+        })
+        .slice(0, 12);
+
+      if (!matches.length) {
+        searchResults.innerHTML = `
+          <div class="result-item" style="cursor:default;">
+            <div class="result-title">Nenhum resultado encontrado</div>
+            <div class="result-meta">Tente buscar por país, cidade ou fuso IANA.</div>
+          </div>
+        `;
+        searchResults.classList.add("active");
+        return;
+      }
+
+      searchResults.innerHTML = "";
+      matches.forEach((item) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "result-item";
+        button.innerHTML = `
+          <div class="result-title">${item.city}, ${item.country}</div>
+          <div class="result-meta">${item.timezone} · ${getOffsetLabel(item.timezone)}</div>
+        `;
+
+        button.addEventListener("click", () => {
+          if (!visibleCards.includes(item.timezone)) {
+            visibleCards = [item.timezone, ...visibleCards].slice(0, 4);
+          } else {
+            visibleCards = [item.timezone, ...visibleCards.filter((z) => z !== item.timezone)].slice(0, 4);
+          }
+
+          activeTimezone = item.timezone;
+          searchInput.value = "";
+          searchResults.classList.remove("active");
+          searchResults.innerHTML = "";
+          render();
+        });
+
+        searchResults.appendChild(button);
+      });
+
+      searchResults.classList.add("active");
+    }
+
+    searchInput.addEventListener("input", (event) => {
+      renderSearchResults(event.target.value);
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest(".search-wrap")) {
+        searchResults.classList.remove("active");
+      }
+    });
+
+    toggleButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        hourFormat = btn.dataset.format;
+        render();
+      });
+    });
+
+    addDefaultBtn.addEventListener("click", () => {
+      searchInput.focus();
+      searchInput.placeholder = "Digite um país, cidade ou fuso horário...";
+    });
+
+    function tick() {
+      renderHero();
+      renderCards();
+    }
+
+    render();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
